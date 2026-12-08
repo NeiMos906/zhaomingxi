@@ -6,7 +6,6 @@
 // ---------- 全局状态 ----------
 let currentPage = null;          // 当前显示的页面 ID
 let currentPhotoIndex = 0;      // 当前照片索引
-let albumTimer = null;          // 相册自动轮播计时器
 let currentAudio = null;        // 当前播放的歌曲元素
 
 // 旅游照片列表（相对路径：旅游照片/）
@@ -104,39 +103,8 @@ function resetTocCards() {
 }
 
 // ============================================================
-//  相册功能（进入页面即展示，每 1 秒自动轮播 + 左右滑动）
+//  相册功能（点击左右按钮切换 + 左右滑动）
 // ============================================================
-
-/** 自动轮播间隔（毫秒）：每 1 秒切换下一张 */
-const ALBUM_AUTO_INTERVAL = 1000;
-
-/** 相册当前是否在可见页面中（隐藏时暂停轮播，避免无意义刷新） */
-function isAlbumVisible() {
-  const viewer = document.getElementById('albumViewer');
-  return !!viewer && viewer.offsetParent !== null;
-}
-
-/**
- * 启动自动轮播（先停止旧计时器，保证只有一个计时器在跑）
- */
-function startAlbumAutoPlay() {
-  stopAlbumAutoPlay();
-  albumTimer = setInterval(function() {
-    if (isAlbumVisible()) {
-      nextPhoto();
-    }
-  }, ALBUM_AUTO_INTERVAL);
-}
-
-/**
- * 停止自动轮播
- */
-function stopAlbumAutoPlay() {
-  if (albumTimer) {
-    clearInterval(albumTimer);
-    albumTimer = null;
-  }
-}
 
 /**
  * 显示指定索引的照片
@@ -152,14 +120,14 @@ function showPhoto(index) {
   // 尝试加载真实图片
   const img = new Image();
   img.onload = function() {
-    // 自动轮播期间可能已切换到其他照片，过期加载结果直接丢弃
+    // 快速切换期间可能已切到其他照片，过期加载结果直接丢弃
     if (currentPhotoIndex !== index) return;
     photoDiv.innerHTML = '<img src="' + photoPath + '" alt="旅游照片 ' + (index + 1) + '" style="width:100%;max-height:400px;object-fit:contain;border-radius:12px;">';
   };
   img.onerror = function() {
     if (currentPhotoIndex !== index) return;
-    // 图片不存在，显示占位提示
-    photoDiv.innerHTML = '<div class="placeholder-box">📷 照片 ' + (index + 1) + '<br><small>请将图片放入 ' + photoPath + '</small></div>';
+    // 图片不存在，显示加载中占位提示
+    photoDiv.innerHTML = '<div class="placeholder-box placeholder-loading"><span class="loading-spinner"></span><span>图片加载中</span></div>';
   };
   img.src = photoPath;
 
@@ -180,14 +148,6 @@ function prevPhoto() {
 function nextPhoto() {
   currentPhotoIndex = (currentPhotoIndex + 1) % totalPhotos;
   showPhoto(currentPhotoIndex);
-}
-
-/**
- * 手动切换照片后重置自动轮播计时，
- * 避免刚滑动完 1 秒内立刻又自动跳走
- */
-function onManualPhotoChange() {
-  startAlbumAutoPlay();
 }
 
 /**
@@ -223,7 +183,6 @@ function initAlbumSwipe() {
     } else {
       prevPhoto();   // 向右滑 → 上一张
     }
-    onManualPhotoChange();
   });
 
   // 手势被系统接管（如转为上下滚动）时结束滑动状态
@@ -465,11 +424,10 @@ document.addEventListener('DOMContentLoaded', function() {
   loadArticleImage('article1Screen', '%E4%B8%96%E7%95%8C%E5%8F%B2%E9%87%87%E8%AE%BF.png');
   loadArticleImage('article2Screen', '%E4%BF%9D%E7%A0%94%E8%80%83%E7%A0%94%E5%88%86%E4%BA%AB.png');
 
-  // 4. 初始化相册：直接展示第 1 张照片，启动自动轮播与滑动切换
-  //    （PDF 导出模式无需轮播，跳过初始化）
+  // 4. 初始化相册：直接展示第 1 张照片，绑定左右滑动切换
+  //    （PDF 导出模式无需相册交互，跳过初始化）
   if (!new URLSearchParams(window.location.search).get('pdf')) {
     showPhoto(0);
-    startAlbumAutoPlay();
     initAlbumSwipe();
   }
 });

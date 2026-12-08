@@ -365,6 +365,26 @@ body {
   min-width: 120px;
 }
 
+/* ---------- 图片加载中占位：圆环转圈 + 文字 ---------- */
+.placeholder-loading {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.loading-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--mint-pale);
+  border-top-color: var(--mint);
+  border-radius: 50%;
+  animation: loadingSpin 0.8s linear infinite;
+}
+
+@keyframes loadingSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
 /* ---------- 隐藏类 ---------- */
 .hidden {
   display: none !important;
